@@ -1,0 +1,84 @@
+version: '3.8'
+
+services:
+  redis_db:
+    image: redis:alpine
+    container_name: redis_cache
+    volumes:
+      - redis_data:/data
+    networks:
+      - my-network
+
+  bookmark_service:
+    container_name: bookmark_service
+    image: johnnyho3820/ebvn-bookmark-repo:dev
+    build: .
+    # Now we want every api request has to go through the nginx reverse proxy
+    # So we need to set the app hostname to localhost/api/bookmark_service
+    # And we do not need to map the app port to 8080 anymore, this is handled by the nginx reverse proxy
+    # This ensures that the bookmark_service is not accessible directly from the outside world by typing http://localhost:8080
+    # environment:
+    #   - REDIS_ADDR=redis_db:6379
+    #   - APP_HOSTNAME=localhost/api/bookmark_service
+    env_file:
+      - ./bookmark_service/.env
+    depends_on:
+      - redis_db
+    networks:
+      - my-network
+  
+  portal:
+    image: ebvn/bookmark-app-portal:dev
+    container_name: portal
+    networks:
+      - my-network
+    depends_on:
+      - bookmark_service
+      - redis_db
+
+  # ---------------------------------------------------------------------------
+  # NGINX Reverse Proxy Service
+  # ---------------------------------------------------------------------------
+  # Acts as the entry point for all external HTTP traffic.
+  # Forwards requests to the bookmark_service backend via reverse proxy.
+  # ---------------------------------------------------------------------------
+  nginx:
+    # container_name: Sets a custom name for the container instead of auto-generated
+    container_name: nginx
+
+    # image: Uses the lightweight Alpine-based NGINX image (~23MB vs ~140MB full)
+    # Alpine provides minimal attack surface and faster container startup
+    image: nginx:alpine
+
+    # ports: Maps host port 80 to container port 80
+    # Format: "HOST_PORT:CONTAINER_PORT"
+    # External clients access the application via http://localhost:80
+    ports:
+      - "80:80"
+
+    # volumes: Mounts the local nginx.conf into the container
+    # This replaces the default NGINX configuration with our custom reverse proxy config
+    # The conf.d/default.conf path is loaded automatically by NGINX's main config
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf
+
+    # depends_on: Defines startup order dependencies
+    # NGINX will start AFTER bookmark_service and redis_db containers
+    # Note: This only controls startup ORDER, not readiness (containers may not be
+    # fully ready when NGINX starts; use healthchecks for production-grade setups)
+    depends_on:
+      - bookmark_service
+      - redis_db
+
+    # networks: Connects nginx to the same network as other services
+    # Required for Docker DNS resolution of service hostnames (e.g., "bookmark_service")
+    networks:
+      - my-network
+
+networks:
+  my-network:
+    driver: bridge
+    name: bookmark_service_network
+
+volumes:
+  redis_data:
