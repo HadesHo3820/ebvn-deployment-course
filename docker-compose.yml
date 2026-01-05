@@ -12,14 +12,8 @@ services:
   bookmark_service:
     container_name: bookmark_service
     image: johnnyho3820/ebvn-bookmark-repo:dev
-    build: .
-    # Now we want every api request has to go through the nginx reverse proxy
-    # So we need to set the app hostname to localhost/api/bookmark_service
     # And we do not need to map the app port to 8080 anymore, this is handled by the nginx reverse proxy
     # This ensures that the bookmark_service is not accessible directly from the outside world by typing http://localhost:8080
-    # environment:
-    #   - REDIS_ADDR=redis_db:6379
-    #   - APP_HOSTNAME=localhost/api/bookmark_service
     env_file:
       - ./bookmark_service/.env
     depends_on:
