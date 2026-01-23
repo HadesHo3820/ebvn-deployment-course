@@ -27,6 +27,11 @@ go.work.sum
 # env file
 .env
 
+# Private keys (NEVER commit these!)
+private.pem
+public.pem
+*.key
+
 # Editor/IDE
 # .idea/
 # .vscode/
