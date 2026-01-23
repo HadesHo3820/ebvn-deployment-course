@@ -26,12 +26,10 @@ services:
     # volumes: Mounts RSA key pair files for JWT authentication
     # - public.pem: Used to verify JWT token signatures (shared with other services if needed)
     # - private.pem: Used to sign JWT tokens during login (keep secure, never expose)
-    # The :Z suffix is an SELinux label that allows the container to access the files
-    # on systems with SELinux enabled (e.g., RHEL, CentOS, Fedora)
     # Generate these keys using: make generate-rsa-key
     volumes:
-      - ./public.pem:/app/public.pem:Z
-      - ./private.pem:/app/private.pem:Z
+      - ./public.pem:/app/public.pem
+      - ./private.pem:/app/private.pem
 
   postgres:
     image: postgres:18-alpine # Official PostgreSQL image (Alpine = smaller size)
