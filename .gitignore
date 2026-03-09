@@ -32,6 +32,9 @@ private.pem
 public.pem
 *.key
 
+# Storage
+data/
+
 # Editor/IDE
 # .idea/
 # .vscode/
